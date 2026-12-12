@@ -1,0 +1,130 @@
+# Lab 3 -- the same facts from the CLI, Ubuntu Server 24.04 inside the VM osarch-ubuntu (VirtualBox on the same laptop)
+# collected over ssh -p 2222, 12.12.2026 22:29:56 host time
+
+$ sudo dmidecode -s system-manufacturer; sudo dmidecode -s system-product-name
+innotek GmbH
+VirtualBox
+
+$ lscpu | grep -E '^(Model name|Vendor ID|Socket|Core|Thread|CPU\(s\)|Hypervisor vendor|Virtualization type|L2|L3)'
+CPU(s):                                  2
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 9 5900HX with Radeon Graphics
+Thread(s) per core:                      1
+Core(s) per socket:                      2
+Socket(s):                               1
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L2 cache:                                1 MiB (2 instances)
+L3 cache:                                32 MiB (2 instances)
+
+$ grep -o -w -E 'vmx|svm|hypervisor' /proc/cpuinfo | sort | uniq -c
+      2 hypervisor
+
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       310Mi       1.6Gi       1.0Mi       129Mi       1.6Gi
+Swap:          2.0Gi          0B       2.0Gi
+
+$ sudo dmidecode -t memory
+# dmidecode 3.5
+Getting SMBIOS data from sysfs.
+SMBIOS 2.5 present.
+# (nothing after the header: VirtualBox publishes no SMBIOS type 16/17 memory tables, so modules, type and speed are not visible from inside the guest)
+
+$ sudo dmidecode -t baseboard | grep -E 'Manufacturer|Product Name|Version'
+	Manufacturer: Oracle Corporation
+	Product Name: VirtualBox
+	Version: 1.2
+
+$ lsblk -d -o NAME,MODEL,ROTA,TRAN,SIZE -e 7
+NAME MODEL         ROTA TRAN    SIZE
+sda  VBOX HARDDISK    0 sata     25G
+sdb  VBOX HARDDISK    0 sata      2G
+sdc  VBOX HARDDISK    0 sata      2G
+sdd  VBOX HARDDISK    0 sata      2G
+sr0  VBOX CD-ROM      1 sata   1024M
+
+$ df -h -x tmpfs -x squashfs -x efivarfs
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv   11G  5.0G  5.3G  49% /
+/dev/md0                           2.0G  201M  1.7G  11% /mnt/mirror
+/dev/sda2                          2.0G  105M  1.7G   6% /boot
+/dev/sda1                          1.1G  6.2M  1.1G   1% /boot/efi
+
+$ [ -d /sys/firmware/efi ] && echo UEFI || echo BIOS
+UEFI
+
+$ sudo dmidecode -t bios | grep -E 'Vendor|Version|Release Date'
+	Vendor: innotek GmbH
+	Version: VirtualBox
+	Release Date: 12/01/2006
+
+$ lspci | grep -i -E 'vga|ethernet|sata'
+00:02.0 VGA compatible controller: VMware SVGA II Adapter
+00:03.0 Ethernet controller: Intel Corporation 82540EM Gigabit Ethernet Controller (rev 02)
+00:0d.0 SATA controller: Intel Corporation 82801HM/HEM (ICH8M/ICH8M-E) SATA Controller [AHCI mode] (rev 02)
+
+
+# Added 12.12.2026 23:54:25 host time: the exact commands from the Canvas step-by-step guide that were not above
+
+$ lscpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  2
+On-line CPU(s) list:                     0,1
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 9 5900HX with Radeon Graphics
+CPU family:                              25
+Model:                                   80
+Thread(s) per core:                      1
+Core(s) per socket:                      2
+Socket(s):                               1
+Stepping:                                0
+BogoMIPS:                                6587.43
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch vmmcall fsgsbase bmi1 avx2 bmi2 invpcid rdseed adx clflushopt sha_ni arat debug_swap
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L1d cache:                               64 KiB (2 instances)
+L1i cache:                               64 KiB (2 instances)
+L2 cache:                                1 MiB (2 instances)
+L3 cache:                                32 MiB (2 instances)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0,1
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Vulnerable: Safe RET, no microcode
+Vulnerability Spec store bypass:         Not affected
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Vulnerable: Clear CPU buffers attempted, no microcode
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+
+$ lsblk -d -o NAME,MODEL,ROTA,TRAN,SIZE
+NAME  MODEL         ROTA TRAN    SIZE
+loop0                  0          74M
+loop1                  0        75.8M
+loop2                  0        32.5M
+sda   VBOX HARDDISK    0 sata     25G
+sdb   VBOX HARDDISK    0 sata      2G
+sdc   VBOX HARDDISK    0 sata      2G
+sdd   VBOX HARDDISK    0 sata      2G
+sr0   VBOX CD-ROM      1 sata   1024M
+
+$ df -h /
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv   11G  5.2G  5.0G  52% /
+
+$ uname -m
+x86_64
+

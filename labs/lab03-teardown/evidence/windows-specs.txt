@@ -1,0 +1,88 @@
+# Lab 3 -- the same facts from the CLI, Windows 11 on the physical laptop (host), 12.12.2026 22:29:22
+
+PS> Get-CimInstance Win32_ComputerSystem | Format-List Manufacturer, Model, SystemType
+Manufacturer : HP
+Model        : OMEN by HP Laptop 16-c0xxx
+SystemType   : x64-based PC
+
+PS> Get-CimInstance Win32_Processor | Format-List Name, Manufacturer, SocketDesignation, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize, VirtualizationFirmwareEnabled
+Name                          : AMD Ryzen 9 5900HX with Radeon Graphics        
+Manufacturer                  : AuthenticAMD
+SocketDesignation             : FP6
+NumberOfCores                 : 8
+NumberOfLogicalProcessors     : 16
+MaxClockSpeed                 : 3301
+L2CacheSize                   : 4096
+L3CacheSize                   : 16384
+VirtualizationFirmwareEnabled : True
+
+PS> Get-CimInstance Win32_ComputerSystem | Format-List @{n="TotalPhysicalMemoryGiB";e={[math]::Round($_.TotalPhysicalMemory/1GB,2)}}
+TotalPhysicalMemoryGiB : 15,34
+
+PS> Get-CimInstance Win32_PhysicalMemory | Format-Table DeviceLocator, Manufacturer, PartNumber, @{n="GiB";e={$_.Capacity/1GB}}, Speed, ConfiguredClockSpeed, SMBIOSMemoryType -AutoSize
+DeviceLocator           Manufacturer      PartNumber           GiB Speed ConfiguredClockSpeed SMBIOSMemoryType
+-------------           ------------      ----------           --- ----- -------------------- ----------------
+Bottom - Slot 1 (left)  Micron Technology 8ATF1G64HZ-3G2R1       8  3200                 3200               26
+Bottom - Slot 2 (right) Micron Technology 8ATF1G64HZ-3G2R1       8  3200                 3200               26
+
+PS> Get-CimInstance Win32_PhysicalMemoryArray | Format-List MemoryDevices, @{n="MaxCapacityGiB";e={$_.MaxCapacityEx/1MB}}
+MemoryDevices  : 2
+MaxCapacityGiB : 32
+
+PS> Get-CimInstance Win32_BaseBoard | Format-List Manufacturer, Product, Version
+Manufacturer : HP
+Product      : 8902
+Version      : 89.63
+
+PS> Get-PhysicalDisk | Format-Table FriendlyName, MediaType, BusType, @{n="SizeGB";e={[math]::Round($_.Size/1GB)}} -AutoSize
+FriendlyName               MediaType BusType SizeGB
+------------               --------- ------- ------
+SAMSUNG MZVLB1T0HBLR-000H1 SSD       NVMe    954,00
+PCIe-4 SSD 512GB           SSD       NVMe    477,00
+
+PS> Get-Volume | Where-Object DriveLetter | Format-Table DriveLetter, FileSystemLabel, FileSystem, @{n="SizeGiB";e={[math]::Round($_.Size/1GB,1)}}, @{n="FreeGiB";e={[math]::Round($_.SizeRemaining/1GB,1)}} -AutoSize
+DriveLetter FileSystemLabel FileSystem SizeGiB FreeGiB
+----------- --------------- ---------- ------- -------
+          C                 NTFS        952,80  294,20
+          D                 NTFS        476,90  329,30
+
+PS> $env:firmware_type
+UEFI
+
+PS> Get-CimInstance Win32_BIOS | Format-List Manufacturer, SMBIOSBIOSVersion, ReleaseDate
+Manufacturer      : AMI
+SMBIOSBIOSVersion : F.26
+ReleaseDate       : 22.04.2025 05:00:00
+
+PS> Get-CimInstance Win32_VideoController | Format-Table Name, DriverVersion -AutoSize
+Name                    DriverVersion
+----                    -------------
+AMD Radeon(TM) Graphics 31.0.21925.1001
+AMD Radeon RX 6600M     32.0.21045.29003
+
+
+# Added 12.12.2026 23:54:15: the exact commands from the Canvas step-by-step guide that were not above
+
+PS> Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed
+
+Name                      : AMD Ryzen 9 5900HX with Radeon Graphics        
+NumberOfCores             : 8
+NumberOfLogicalProcessors : 16
+MaxClockSpeed             : 3301
+
+PS> Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, Size
+
+FriendlyName               MediaType BusType          Size
+------------               --------- -------          ----
+SAMSUNG MZVLB1T0HBLR-000H1 SSD       NVMe    1024209543168
+PCIe-4 SSD 512GB           SSD       NVMe     512110190592
+
+PS> Get-Volume C
+
+DriveLetter FileSystemType SizeGB FreeGB
+----------- -------------- ------ ------
+          C NTFS           952,80 294,10
+
+PS> $env:PROCESSOR_ARCHITECTURE
+AMD64
+
