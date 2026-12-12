@@ -1,7 +1,7 @@
 # Lab 1 -- Your first virtual machine
 
 Pair: <Surname> / <Partner>  Driver first half: <Surname>
-Machine: AZAMAT (HP OMEN 16), guest `osarch-ubuntu` (Ubuntu Server 24.04 LTS)
+Machine: host laptop (HP OMEN 16), guest `osarch-ubuntu` (Ubuntu Server 24.04 LTS)
 Date: 12.12.2026
 
 ## What I did
