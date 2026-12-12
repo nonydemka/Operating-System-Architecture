@@ -1,0 +1,41 @@
+# Lab 6 step 10 -- the same class of event on Windows: Resource-Exhaustion-Detector, event 2004 (low virtual memory)
+# osarch-win11 (4 GiB RAM, page file managed by Windows), over ssh, 13.12.2026 00:31 host time
+
+PS> Get-WinEvent -FilterHashtable @{LogName="System"; ProviderName="Microsoft-Windows-Resource-Exhaustion-Detector"; Id=2004} -ErrorAction SilentlyContinue | Format-List TimeCreated, Id, Message
+
+
+TimeCreated : 12/12/2026 11:43:11 PM
+Id          : 2004
+Message     : Windows successfully diagnosed a low virtual memory condition. The following 
+              programs consumed the most virtual memory: pwsh.exe (5916) consumed 10301886464 
+              bytes, MsMpEng.exe (4484) consumed 298860544 bytes, and powershell.exe (9928) 
+              consumed 153075712 bytes.
+
+
+
+
+# For context: is the provider there at all, and how big is the log it would write to?
+PS> Get-WinEvent -ListProvider Microsoft-Windows-Resource-Exhaustion-Detector | Select-Object Name, LogLinks
+Name : Microsoft-Windows-Resource-Exhaustion-Detector
+Logs : System, Microsoft-Windows-Resource-Exhaustion-Detector/Operational
+PS> Get-WinEvent -ListLog System | Format-List LogName, RecordCount, OldestRecordTime
+RecordCount : 1521
+Sunday, December 13, 2026 10:11:08 AM
+PS> Get-CimInstance Win32_OperatingSystem | Format-List TotalVirtualMemorySize, FreeVirtualMemory   # KB: commit limit and what is left
+TotalVirtualMemorySize : 5616516
+FreeVirtualMemory      : 3066340
+
+# Where the 2004 event came from (found afterwards, 13.12.2026 00:35):
+# C:\osarch\commit.ps1 reserved commit charge in 256 MB steps with VirtualAlloc(MEM_COMMIT), without touching the pages
+# (the same idea as Sysinternals Testlimit -d). It was started over ssh at 23:42:45 and the run was cancelled from the
+# host side shortly after; the guest's own logs show it had already started:
+PS> (Get-Item C:\osarch\commit.ps1).LastAccessTime
+12/12/2026 11:42:48 PM
+PS> Get-WinEvent -LogName "OpenSSH/Operational" | ? TimeCreated -ge "23:42:30" ...
+23:42:45  sshd: Accepted publickey for nonydemka from 10.0.50.1 port 64913   (no clean disconnect follows)
+PS> Get-WinEvent -LogName "Microsoft-Windows-Resource-Exhaustion-Detector/Operational" -MaxEvents 2
+23:43:11 1003 The Windows Resource Exhaustion Detector received a notification that the computer is low on virtual memory.
+23:40:40 1001 The Windows Resource Exhaustion Detector started.
+# So pwsh.exe (5916) in the 2004 message is that script: 10,301,886,464 bytes of commit -- far more than the 4 GiB of RAM,
+# allowed because Windows grew the page file. Windows did not kill anything: it logged a warning and named the three
+# biggest consumers -- unlike the Linux OOM killer, which killed python3.

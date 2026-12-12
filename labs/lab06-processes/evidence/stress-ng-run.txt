@@ -1,0 +1,157 @@
+# Lab 6 part 2 -- memory pressure with stress-ng, as in the Canvas guide (steps 70% / 90% / 120% of RAM, 60 s each)
+# osarch-ubuntu: 2 GiB RAM, 2 GiB swap file. Snapshot 'before-lab6' taken first (VM powered off).
+# Run 3 of 3 (runs 1 and 2 had the same numbers; run 3 is the one in the screenshots stress-*.png).
+# Guest clock is UTC; host time = guest + 5 h - ~1 min.
+
+$ cat ~/lab06/run.sh
+#!/bin/bash
+# Lab 6 part 2, as in the Canvas guide: a recorder in the background, stress-ng in three steps.
+cd ~/lab06 || exit 1
+rec=memory-pressure-raw.txt
+{ echo "=== BEFORE $(date) ==="; free -h; swapon --show; } > "$rec"
+( while true; do echo "=== $(date +%T) ==="; free -h | sed -n 2,3p; sleep 5; done ) >> "$rec" &
+recpid=$!
+vmstat -t 2 > vmstat.txt &
+vmpid=$!
+for pct in 70% 90% 120%; do
+    echo "### $(date +%T) stress-ng --vm 2 --vm-bytes $pct --timeout 60s" >> steps.txt
+    stress-ng --vm 2 --vm-bytes "$pct" --timeout 60s --metrics-brief >> steps.txt 2>&1
+    echo "### $(date +%T) exit $?" >> steps.txt
+    sleep 10
+done
+kill "$recpid" "$vmpid"
+{ echo "=== AFTER $(date) ==="; free -h; swapon --show; } >> "$rec"
+echo done > finished.flag
+
+$ cat ~/lab06/steps.txt   # stress-ng output, notes trimmed
+### 19:52:25 stress-ng --vm 2 --vm-bytes 70% --timeout 60s
+stress-ng: metrc: [6440] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [6440]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [6440] vm              6773199     60.72     35.80     79.05    111538.96       58972.58
+stress-ng: info:  [6440] passed: 2: vm (2)
+stress-ng: info:  [6440] successful run completed in 1 min, 0.81 secs
+### 19:53:26 exit 0
+### 19:53:36 stress-ng --vm 2 --vm-bytes 90% --timeout 60s
+stress-ng: metrc: [7136] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [7136]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [7136] vm              6730748     60.80     50.58     46.66    110704.85       69219.75
+stress-ng: info:  [7136] passed: 2: vm (2)
+stress-ng: info:  [7136] successful run completed in 1 min, 0.83 secs
+### 19:54:37 exit 0
+### 19:54:47 stress-ng --vm 2 --vm-bytes 120% --timeout 60s
+stress-ng: metrc: [7901] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [7901]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [7901] vm              2339675     61.82     26.22     40.01     37847.23       35326.02
+stress-ng: info:  [7901] passed: 2: vm (2)
+stress-ng: info:  [7901] successful run completed in 1 min, 3.58 secs
+### 19:55:50 exit 0
+
+# free -h every 5 s (memory-pressure-raw.txt), Mem used / available and Swap used:
+BEFORE   Mem 246Mi used, 1.7Gi avail Swap 57Mi used
+19:52:25 Mem 247Mi used, 1.7Gi avail Swap 57Mi used
+19:52:31 Mem 647Mi used, 1.3Gi avail Swap 57Mi used
+19:52:36 Mem 1.0Gi used, 940Mi avail Swap 551Mi used
+19:52:41 Mem 1.5Gi used, 421Mi avail Swap 131Mi used
+19:52:46 Mem 1.5Gi used, 416Mi avail Swap 63Mi used
+19:52:51 Mem 1.6Gi used, 268Mi avail Swap 57Mi used
+19:52:58 Mem 1.5Gi used, 415Mi avail Swap 57Mi used
+19:53:06 Mem 1.0Gi used, 936Mi avail Swap 57Mi used
+19:53:12 Mem 1.5Gi used, 412Mi avail Swap 57Mi used
+19:53:18 Mem 1.3Gi used, 658Mi avail Swap 57Mi used
+19:53:24 Mem 1.2Gi used, 758Mi avail Swap 56Mi used
+19:53:30 Mem 418Mi used, 1.5Gi avail Swap 56Mi used
+19:53:36 Mem 350Mi used, 1.6Gi avail Swap 56Mi used
+19:53:42 Mem 1.5Gi used, 445Mi avail Swap 56Mi used
+19:53:49 Mem 1.2Gi used, 705Mi avail Swap 56Mi used
+19:53:55 Mem 1.2Gi used, 719Mi avail Swap 464Mi used
+19:54:00 Mem 1.9Gi used, 42Mi avail Swap 95Mi used
+19:54:06 Mem 1.9Gi used, 33Mi avail Swap 95Mi used
+19:54:11 Mem 1.8Gi used, 116Mi avail Swap 95Mi used
+19:54:17 Mem 1.8Gi used, 108Mi avail Swap 95Mi used
+19:54:22 Mem 1.8Gi used, 86Mi avail Swap 95Mi used
+19:54:27 Mem 1.0Gi used, 930Mi avail Swap 56Mi used
+19:54:33 Mem 1.7Gi used, 173Mi avail Swap 56Mi used
+19:54:39 Mem 408Mi used, 1.5Gi avail Swap 56Mi used
+19:54:44 Mem 349Mi used, 1.6Gi avail Swap 56Mi used
+19:54:49 Mem 1.9Gi used, 36Mi avail Swap 351Mi used
+19:54:54 Mem 1.4Gi used, 535Mi avail Swap 526Mi used
+19:54:59 Mem 1.8Gi used, 70Mi avail Swap 598Mi used
+19:55:04 Mem 1.9Gi used, 13Mi avail Swap 715Mi used
+19:55:09 Mem 1.7Gi used, 187Mi avail Swap 715Mi used
+19:55:14 Mem 1.9Gi used, 1.1Mi avail Swap 184Mi used
+19:55:19 Mem 1.3Gi used, 660Mi avail Swap 291Mi used
+19:55:24 Mem 1.9Gi used, 16Mi avail Swap 366Mi used
+19:55:29 Mem 1.3Gi used, 617Mi avail Swap 346Mi used
+19:55:34 Mem 1.9Gi used, 1.4Mi avail Swap 354Mi used
+19:55:39 Mem 1.9Gi used, 13Mi avail Swap 341Mi used
+19:55:44 Mem 1.3Gi used, 637Mi avail Swap 305Mi used
+19:55:49 Mem 1.0Gi used, 883Mi avail Swap 273Mi used
+19:55:54 Mem 312Mi used, 1.6Gi avail Swap 63Mi used
+19:56:00 Mem 266Mi used, 1.6Gi avail Swap 63Mi used
+AFTER    Mem 267Mi used, 1.6Gi avail Swap 62Mi used
+
+$ head -2 vmstat.txt; grep -E " (19:5[4-5])" vmstat.txt   # 120% step: si/so = swap in/out KiB/s, wa = waiting for disk
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu------- -----timestamp-----
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu                 UTC
+ 1  1  97280  75532    916 112572 2402 19962  2546 19962 2363 2651 26 45  0 29  0  0 2026-12-12 19:54:00
+ 1  1  97280  67496    924 112640 5084    0  5118    12 3509 5071 37 37  7 18  0  0 2026-12-12 19:54:02
+ 3  0  97280  64724    924 112640 1074    0  1074     0  900 1326 10 13 71  6  0  0 2026-12-12 19:54:04
+ 3  1  97280  64724    932 112632  224    0   224    10  200  343  2  4 92  1  0  0 2026-12-12 19:54:06
+ 7  1  97280 150124    932 112640  828    0   828     4  710  951  4 14 75  7  0  0 2026-12-12 19:54:09
+ 5  1  97280 150376    932 112640  728    0   728     0  631  894  3 14 76  6  0  0 2026-12-12 19:54:11
+ 1  1  97280 150152    940 112640  274    0   274     8  259  471  5  6 88  1  0  0 2026-12-12 19:54:13
+ 4  1  97280 146372    940 112640 3402    0  3402     4 2108 3213 35 29 28  8  0  0 2026-12-12 19:54:15
+ 6  1  97280 142348    948 112636 2794    0  2794     8 1860 2672 30 28 34  9  0  0 2026-12-12 19:54:17
+12  0  97280 510112    928 106892   62    0    62     0   68  111  1  2 97  0  0  0 2026-12-12 19:54:19
+ 1  1  97280 139260    928 106908 2550    0  2550     4 1785 2263 35 32 28  5  0  0 2026-12-12 19:54:21
+ 2  0  97280 121872    944 106908  116    0   116    22  286  415 16 11 71  2  0  0 2026-12-12 19:54:23
+ 5  0  97280 121116    944 106908    0    0     0     0  224  256 81 19  0  0  0  0 2026-12-12 19:54:25
+ 8  0  57600 210612    952 106876    0    0     0    22   97  193 54 46  0  0  0  0 2026-12-12 19:54:29
+ 3  0  57600 501684    952 106900    0    0     0     0   71  161 57 43  0  0  0  0 2026-12-12 19:54:31
+ 9  0  57600 211736    952 106900    0    0     0     4   45  109 50 50  0  0  0  0 2026-12-12 19:54:33
+ 5  0  57600 881300    960 106900    0    0     0     8   83  164 50 50  0  0  0  0 2026-12-12 19:54:35
+ 0  0  57600 1600408    960  91160    0    0   432     0  185  192  3  3 94  1  0  0 2026-12-12 19:54:38
+ 0  0  57600 1625000    960  91160    0    0     0     6  302  233  2  2 97  0  0  0 2026-12-12 19:54:40
+ 0  0  57600 1643252    960  91160    0    0     0     0  267  210  1  2 97  0  0  0 2026-12-12 19:54:42
+ 0  0  57600 1670656    968  91160    0    0     0     8  281  221  2  2 96  0  0  0 2026-12-12 19:54:44
+ 0  0  57600 1687048    968  91160    0    0     0     4  339  223  1  1 97  0  0  0 2026-12-12 19:54:46
+ 2  2 113152  51548    160  72860   16 27902   518 27970  671  459  4 18 78  0  0  0 2026-12-12 19:54:48
+ 1  1 383232 827156    160  73728 14770 134964 15202 134966 4548 2527  7 72  2 18  0  0 2026-12-12 19:54:50
+ 7  1 521728 122860    208  69440 31616 70094 32150 70118 3795 2412 23 69  0  8  0  0 2026-12-12 19:54:52
+ 1  1 539136 722472    352  70328 31412 8660 31904  8660 4164 2377 16 57  0 27  0  0 2026-12-12 19:54:54
+ 4  1 570880  66544    356  70524 19486 15814 19488 15820 2450 1520 12 25 47 15  0  0 2026-12-12 19:54:56
+ 2  1 611840  72416    364  70612 17184 20498 17186 20522 2072 1282 21 28 36 16  0  0 2026-12-12 19:54:59
+ 1  1 623616 839180    364  70728 38446 6010 38474  6010 3072 2482 16 67  9  8  0  0 2026-12-12 19:55:01
+ 1  1 683264 948668    476  52156 28112 29932 29268 29938 2585 2160 30 48 17  5  0  0 2026-12-12 19:55:03
+ 2  0 732416 1031720    484  52008 37712 24640 37754 24666 3713 2718 23 64  0 12  0  0 2026-12-12 19:55:05
+ 2  0 732416 755332    484  52396 42826    0 42946     0 3422 2785 25 66  0  9  0  0 2026-12-12 19:55:07
+ 2  0 732416  72344    484  52488 37502    0 37502     8 3385 2815 39 52  0  9  0  0 2026-12-12 19:55:09
+ 2  0 193024 504608    492  52136 35018    0 35018     8 3205 2517 31 61  0  8  0  0 2026-12-12 19:55:11
+ 2  0  63232 556816   1324  46028   42 34590   694 34708 1118  500 27 73  0  0  0  0 2026-12-12 19:55:13
+ 4  0 345600  53344    744  35676 5640 131370  7822 131380 2826 1508  7 90  0  2  0  0 2026-12-12 19:55:15
+ 3  0 794112  76292    744  36924 23664 241676 23998 241676 4016 3337  7 77  2 14  0  0 2026-12-12 19:55:17
+ 6  1 314624 958604    744  37568 25564 298902 25636 298906 3611 3518  2 84  5  9  0  0 2026-12-12 19:55:19
+ 2  0 407552 108356    752  35944 34100 80446 34104 80458 3840 4505 23 71  0  6  0  0 2026-12-12 19:55:21
+11  0 376320  78088    752  35920 37630 21840 37630 21840 3618 4810 51 42  1  7  0  0 2026-12-12 19:55:23
+ 2  0 365824 987916    760  36124 34470 29278 34578 29290 3726 4134 42 46  1 12  0  0 2026-12-12 19:55:25
+ 2  0 382720  83680    760  36136 32736 41314 32738 41314 3680 4236 28 65  0  7  0  0 2026-12-12 19:55:27
+ 3  0 369664 969716    756  35300 36544 30514 36544 30514 3772 4442 15 72  0 13  0  0 2026-12-12 19:55:29
+ 3  0 322816 798812    108  27700 35062 11958 35732 11972 3775 4392 10 75  3 13  0  0 2026-12-12 19:55:31
+ 6  0 390656 230612    120  27908 19166 54136 19348 54136 2839 2593 16 35 37 12  0  0 2026-12-12 19:55:33
+ 2  1 334080 396184    128  27976 35170 7050 35204  7058 3560 4240 22 57  6 15  0  0 2026-12-12 19:55:35
+ 2  0 362240 1077552    104  39832 24136 36790 28074 36794 3955 3980 21 70  0  9  0  0 2026-12-12 19:55:37
+ 3  0 339456  71672     84  33368 25234 14078 25244 14088 2617 3175 27 44 20  9  0  0 2026-12-12 19:55:40
+ 1  1 349184  64772   1028  35844 28382 33040 30118 33040 3570 3824 20 64  3 13  0  0 2026-12-12 19:55:42
+ 3  1 336128 1045784    876  35692 21030 14338 21072 14342 2889 2680 30 31 17 21  0  0 2026-12-12 19:55:44
+ 5  0 348416  56012   3708  56244 24296 28484 35964 28630 4029 4356  8 80  1 11  0  0 2026-12-12 19:55:46
+ 1  0 340736 1004608   3888  60416 25584 21814 27676 21814 3448 3778 15 50 17 18  0  0 2026-12-12 19:55:48
+ 1  1 274688 952000   3896  60416 32858    0 32858    20 4347 4320  2 32 30 36  0  0 2026-12-12 19:55:50
+ 2  0  64512 1680944   3896  64180 6440    0  8340    10 1497 1241  2 10 81  7  0  0 2026-12-12 19:55:52
+ 0  0  64512 1711780   3896  64868    8    0   352     0  693  676  3  5 92  0  0  0 2026-12-12 19:55:54
+ 0  0  64512 1728708   3904  64868    0    0     0    32  241  151  1  1 98  0  0  0 2026-12-12 19:55:56
+ 1  0  64512 1751324   6228  74404    0    0  5930   254  888  756  3  5 87  4  0  0 2026-12-12 19:55:58
+
+$ journalctl -k --since 19:52 | grep -ciE "oom|out of memory"
+0
+# 0 -- at 120% the kernel pushed ~0.5 GiB to swap and nobody was killed: stress-ng's 120% is of *available* memory
+# split over 2 workers, and swap absorbed the overflow. A real OOM kill is in memory-pressure.txt / kernel-log-extract.txt.

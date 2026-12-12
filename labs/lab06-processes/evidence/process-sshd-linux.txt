@@ -1,0 +1,34 @@
+# Lab 6 part 1, step 4 -- the chosen process on Ubuntu: the sshd listener (the parent of every SSH session)
+# osarch-ubuntu, 13.12.2026 00:57 host time, taken right after htop.png
+
+$ ps -o pid,ppid,user,rss,vsz,nlwp,cmd -p 1070
+    PID    PPID USER       RSS    VSZ NLWP CMD
+   1070       1 root      3656  12024    1 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+
+$ ps -o pid,comm -p 1
+    PID COMMAND
+      1 systemd
+
+$ sudo ls /proc/1070/fd | wc -l
+5
+
+$ sudo ls -l /proc/1070/fd | head
+total 0
+lr-x------ 1 root root 64 Dec 12 19:58 0 -> /dev/null
+lrwx------ 1 root root 64 Dec 12 19:58 1 -> socket:[9312]
+lrwx------ 1 root root 64 Dec 12 19:58 2 -> socket:[9312]
+lrwx------ 1 root root 64 Dec 12 19:58 3 -> socket:[7797]
+lrwx------ 1 root root 64 Dec 12 19:58 4 -> socket:[7799]
+
+$ grep -E "^(VmSize|VmRSS|RssAnon|RssFile|RssShmem|Threads)" /proc/1070/status
+VmSize:	   12024 kB
+VmRSS:	    3656 kB
+RssAnon:	     196 kB
+RssFile:	    3460 kB
+RssShmem:	       0 kB
+Threads:	1
+
+$ systemctl show ssh -p MainPID -p ControlGroup
+MainPID=1070
+ControlGroup=/system.slice/ssh.service
+

@@ -1,0 +1,194 @@
+# Lab 6 -- memory pressure on osarch-ubuntu (2 GiB RAM, 2 GiB swap file), collected over ssh -p 2222
+# 12.12.2026 23:12:17 host time
+
+## BEFORE
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       357Mi       1.1Gi       1.0Mi       600Mi       1.6Gi
+Swap:          2.0Gi          0B       2.0Gi
+
+$ swapon --show
+NAME      TYPE SIZE USED PRIO
+/swap.img file   2G   0B   -2
+
+$ vmstat 1 3
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 1  0      0 1190264  23756 591548    0    0   263   115 1600    0  0  6 93  0  0  0
+ 0  0      0 1190264  23756 591564    0    0     0     0 1624   64  0  6 94  0  0  0
+ 0  0      0 1190264  23756 591564    0    0     0     0 1605   58  0  5 95  0  0  0
+
+## DURING -- python3 /tmp/eat.py: appends 50 MiB of written bytes every 0.3 s until something stops it
+$ cat /tmp/eat.py
+import time
+chunks = []
+while True:
+    chunks.append(b"\x01" * (50 * 1024 * 1024))   # 50 MiB, every page written
+    print(time.strftime("%H:%M:%S"), "holding", len(chunks) * 50, "MiB", flush=True)
+    time.sleep(0.3)
+
+$ nohup python3 /tmp/eat.py > /tmp/l6-eat.txt &   # started 18:17:23 guest time (UTC)
+$ tail -4 /tmp/l6-eat.txt   # last lines it printed before it was killed
+18:17:56 holding 3550 MiB
+18:17:57 holding 3600 MiB
+18:17:57 holding 3650 MiB
+18:17:58 holding 3700 MiB
+
+$ for i in $(seq 1 45); do date +%T; free -m | sed -n 2,3p; sleep 2; done   # MiB, sampled on the guest every 2 s
+18:17:23
+Mem:            1948         293        1667           0         131        1655
+Swap:           2047          47        2000
+18:17:25
+Mem:            1948         547        1413           0         131        1401
+Swap:           2047          47        2000
+18:17:27
+Mem:            1948         805        1155           0         131        1143
+Swap:           2047          47        2000
+18:17:29
+Mem:            1948        1096         863           0         131         852
+Swap:           2047          47        2000
+18:17:31
+Mem:            1948        1351         608           0         131         597
+Swap:           2047          47        2000
+18:17:33
+Mem:            1948        1610         350           0         131         338
+Swap:           2047          47        2000
+18:17:35
+Mem:            1948        1843         117           0         131         105
+Swap:           2047          47        2000
+18:17:37
+Mem:            1948        1905          85           0          71          43
+Swap:           2047         201        1846
+18:17:39
+Mem:            1948        1937          53           0          72          11
+Swap:           2047         361        1686
+18:17:42
+Mem:            1948        1895          88           0          84          53
+Swap:           2047         584        1463
+18:17:44
+Mem:            1948        1932          53           0          81          16
+Swap:           2047         767        1280
+18:17:46
+Mem:            1948        1940          53           0          64           8
+Swap:           2047         957        1090
+18:17:48
+Mem:            1948        1913          80           0          64          35
+Swap:           2047        1141         906
+18:17:50
+Mem:            1948        1940          51           0          68           8
+Swap:           2047        1312         735
+18:17:52
+Mem:            1948        1940          51           0          68           8
+Swap:           2047        1497         550
+18:17:54
+Mem:            1948        1917          77           0          64          31
+Swap:           2047        1691         356
+18:17:56
+Mem:            1948        1914          79           0          64          34
+Swap:           2047        1891         156
+18:17:58
+Mem:            1948        1942          51           0          65           6
+Swap:           2047        2047           0
+18:18:00
+Mem:            1948         247        1755           0          46        1701
+Swap:           2047          42        2005
+18:18:02
+Mem:            1948         243        1754           0          55        1705
+Swap:           2047          42        2005
+
+$ vmstat -t 2 45   # si/so = KiB/s swapped in/out
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu------- -----timestamp-----
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu                 UTC
+ 4  0  48896 1708452   3852 130800 1099  870  1382  1000 1672    1  2  8 90  1  0  0 2026-12-12 18:17:23
+ 0  0  48896 1448048   3852 130792    6    0     6   586 1915  742  3 14 83  0  0  0 2026-12-12 18:17:25
+ 0  0  48896 1191264   3852 130792    0    0     0     0 1526  101  0  7 93  0  0  0 2026-12-12 18:17:27
+ 1  0  48896 884892   3860 130792    0    0     0    46 1632  122  0  8 91  0  0  0 2026-12-12 18:17:29
+ 0  0  48896 623592   3860 130796    0    0     0     0 1798  509  2 11 87  0  0  0 2026-12-12 18:17:31
+ 0  0  48896 358740   3860 130796    0    0     0    16 1823   92  1 14 85  0  0  0 2026-12-12 18:17:33
+ 0  0  48896 120184   3868 130796    2    0     2    26 2101  563  3 19 78  0  0  0 2026-12-12 18:17:35
+ 2  1 181248  62716    512  72752   88 65326   250 65646 3279  528  1 38 60  1  0  0 2026-12-12 18:17:37
+ 2  0 356096  56356    724  73176   30 88322   424 88342 4066  935  2 46 48  4  0  0 2026-12-12 18:17:39
+ 2  1 560128  59032   1096  83528   12 102004  5250 102004 4927 1451  3 62 28  6  0  0 2026-12-12 18:17:41
+ 0  0 778496  85860    956  82868    0 109164  6698 109288 3711 1496  8 47 37  8  0  0 2026-12-12 18:17:43
+ 0  0 968192  84660    988  67896    0 94866    74 95076 3917  725  2 47 49  2  0  0 2026-12-12 18:17:45
+ 2  0 1132032  52276    988  64608   12 81946    16 81946 4816  886  2 55 39  4  0  0 2026-12-12 18:17:47
+ 1  0 1326336  82140   1000  69276    0 97142  2558 97142 4231 1549  3 52 40  5  0  0 2026-12-12 18:17:49
+ 1  0 1508352  59408   1008  69452    0 90906     0 90930 4273 1136  2 50 42  6  0  0 2026-12-12 18:17:51
+ 1  2 1684992  52160   1008  69900   18 88460    18 88460 3961  861  2 44 50  4  0  0 2026-12-12 18:17:53
+ 2  0 1882880  63536    600  65896    0 99140  2418 99370 3845 1473  4 49 42  4  0  0 2026-12-12 18:17:55
+ 1  1 2071852  65952    732  65948   88 95706   230 95706 4325 1321  1 54 38  7  0  0 2026-12-12 18:17:57
+ 0  0  43784 1803192    860  30116   74 15504  6450 15724 2825  928  1 43 52  5  0  0 2026-12-12 18:17:59
+ 1  0  43780 1797136   4832  52192    6    0 12902    22 2322 1151  2 13 79  5  0  0 2026-12-12 18:18:01
+ 0  0  43780 1796888   4832  52696    0    0   262     0 1639   95  0  6 94  0  0  0 2026-12-12 18:18:03
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu------- -----timestamp-----
+
+# Responsiveness: round trip of `ssh osarch-ubuntu true` from the host. Host clock = guest UTC + 5 h, but the guest clock runs ~1 min ahead:
+# eat.py ran 18:17:23-18:17:58 guest = about 23:16:20-23:16:55 on the host clock.
+# idle, earlier run with no load:
+23:14:44  ssh "true" round trip: 540 ms
+23:14:50  ssh "true" round trip: 528 ms
+23:14:57  ssh "true" round trip: 518 ms
+23:15:03  ssh "true" round trip: 528 ms
+# during and after the run:
+23:16:14  ssh "true" round trip: 665 ms
+23:16:20  ssh "true" round trip: 536 ms
+23:16:25  ssh "true" round trip: 589 ms
+23:16:33  ssh "true" round trip: 2206 ms
+23:16:39  ssh "true" round trip: 743 ms
+23:16:45  ssh "true" round trip: 972 ms
+23:16:51  ssh "true" round trip: 857 ms
+23:16:56  ssh "true" round trip: 543 ms
+23:17:02  ssh "true" round trip: 556 ms
+23:17:07  ssh "true" round trip: 532 ms
+23:17:13  ssh "true" round trip: 544 ms
+23:17:19  ssh "true" round trip: 535 ms
+
+## AFTER -- the kernel killed python3
+$ ps -p 5697 || echo "pid 5697 is gone"
+    PID TTY          TIME CMD
+pid 5697 is gone
+
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       260Mi       1.7Gi        96Ki        95Mi       1.6Gi
+Swap:          2.0Gi        39Mi       2.0Gi
+
+$ swapon --show
+NAME      TYPE SIZE  USED PRIO
+/swap.img file   2G 39.9M   -2
+
+## First attempt (did not reach OOM, kept for the record): stress-ng --vm 2 --vm-bytes 2200M --vm-keep --timeout 100s
+18:13:31
+Mem:            1948         332        1166           1         601        1615
+Swap:           2047           0        2047
+18:13:34
+Mem:            1948        1442         123          17         550         506
+Swap:           2047           0        2047
+18:13:37
+Mem:            1948        1880          78          17         151          68
+Swap:           2047         344        1703
+18:13:39
+Mem:            1948        1884          88           0         107          64
+Swap:           2047         638        1409
+18:13:41
+Mem:            1948        1887          86           0         105          61
+Swap:           2047         705        1342
+18:13:43
+Mem:            1948        1895          79           0         102          52
+Swap:           2047         768        1279
+18:13:45
+Mem:            1948        1880         107           0          76          68
+Swap:           2047         845        1202
+18:13:47
+Mem:            1948        1929          65           0          62          19
+Swap:           2047         874        1173
+18:13:49
+Mem:            1948        1917          79           0          58          31
+Swap:           2047         948        1099
+18:13:51
+Mem:            1948        1913          83           0          58          35
+Swap:           2047        1021        1026
+...
+stress-ng: info:  [3894] failed: 0
+stress-ng: info:  [3894] metrics untrustworthy: 0
+stress-ng: info:  [3894] successful run completed in 1 min, 45.20 secs
