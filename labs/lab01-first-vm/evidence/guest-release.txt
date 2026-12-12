@@ -1,0 +1,58 @@
+# Collected from the host: ssh -p 2222 nonydemka@127.0.0.1, 12.12.2026
+$ lsb_release -a
+Distributor ID:	Ubuntu
+Description:	Ubuntu 24.04.4 LTS
+Release:	24.04
+Codename:	noble
+
+$ hostnamectl
+ Static hostname: osarch-ubuntu
+       Icon name: computer-vm
+         Chassis: vm 🖴
+      Machine ID: ad7c1ba3464a4538abf0c58176deff76
+         Boot ID: ea5a4802765d4b099344175d5479f430
+  Virtualization: oracle
+Operating System: Ubuntu 24.04.4 LTS
+          Kernel: Linux 6.8.0-155-generic
+    Architecture: x86-64
+ Hardware Vendor: innotek GmbH
+  Hardware Model: VirtualBox
+Firmware Version: VirtualBox
+   Firmware Date: Fri 2006-12-01
+    Firmware Age: 20y 1w 4d
+
+$ uname -r
+6.8.0-155-generic
+
+$ nproc
+2
+
+$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       324Mi       1.2Gi       1.0Mi       533Mi       1.6Gi
+Swap:          2.0Gi          0B       2.0Gi
+
+$ lsblk
+NAME                      MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+loop0                       7:0    0 32.5M  1 loop /snap/snapd/28332
+loop1                       7:1    0   74M  1 loop /snap/core22/3177
+loop2                       7:2    0 75.8M  1 loop /snap/powershell/480
+sda                         8:0    0   25G  0 disk 
+├─sda1                      8:1    0    1G  0 part /boot/efi
+├─sda2                      8:2    0    2G  0 part /boot
+└─sda3                      8:3    0 21.9G  0 part 
+  └─ubuntu--vg-ubuntu--lv 252:0    0   11G  0 lvm  /
+sr0                        11:0    1 1024M  1 rom  
+
+$ df -h /
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv   11G  4.9G  5.4G  48% /
+
+$ swapon --show
+NAME      TYPE SIZE USED PRIO
+/swap.img file   2G   0B   -2
+
+$ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s3           UP             10.0.2.15/24 metric 100 fd17:625c:f037:2:a00:27ff:fec1:a1ea/64 fe80::a00:27ff:fec1:a1ea/64 
+

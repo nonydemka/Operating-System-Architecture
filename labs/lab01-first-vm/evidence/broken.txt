@@ -1,0 +1,39 @@
+== before break ==
+$ cat /etc/hostname
+osarch-ubuntu
+$ hostname
+osarch-ubuntu
+$ sudo rm /etc/hostname
+$ ls -l /etc/hostname
+ls: cannot access '/etc/hostname': No such file or directory
+$ sudo reboot
+
+== after reboot ==
+$ uptime -s
+2026-12-12 14:11:09
+$ cat /etc/hostname
+cat: /etc/hostname: No such file or directory
+$ hostname
+localhost
+$ hostnamectl
+   Static hostname: (unset)
+Transient hostname: localhost
+         Icon name: computer-vm
+           Chassis: vm 🖴
+        Machine ID: ad7c1ba3464a4538abf0c58176deff76
+           Boot ID: 5391afed929c4e5688d3295224a2eacb
+    Virtualization: oracle
+  Operating System: Ubuntu 24.04.4 LTS
+            Kernel: Linux 6.8.0-155-generic
+      Architecture: x86-64
+   Hardware Vendor: innotek GmbH
+    Hardware Model: VirtualBox
+  Firmware Version: VirtualBox
+     Firmware Date: Fri 2006-12-01
+      Firmware Age: 20y 1w 4d
+$ journalctl -b | grep -i hostname
+Dec 12 14:11:15 localhost systemd-resolved[584]: Defaulting to hostname 'linux'.
+Dec 12 14:11:23 localhost dbus-daemon[711]: [system] Activating via systemd: service name='org.freedesktop.hostname1' unit='dbus-org.freedesktop.hostname1.service' requested by ':1.16' (uid=1000 pid=1010 comm="hostnamectl" label="unconfined")
+Dec 12 14:11:23 localhost systemd[1]: Starting systemd-hostnamed.service - Hostname Service...
+Dec 12 14:11:23 localhost dbus-daemon[711]: [system] Successfully activated service 'org.freedesktop.hostname1'
+Dec 12 14:11:23 localhost systemd[1]: Started systemd-hostnamed.service - Hostname Service.

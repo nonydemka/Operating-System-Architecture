@@ -1,0 +1,21 @@
+$ VBoxManage showvminfo osarch-ubuntu --machinereadable (selected lines)
+name="osarch-ubuntu"
+ostype="Ubuntu (64-bit)"
+CfgFile="D:\\VMs\\osarch-ubuntu\\osarch-ubuntu.vbox"
+memory=2048
+vram=16
+firmware="EFI"
+cpus=2
+"SATA-0-0"="D:\\VMs\\osarch-ubuntu\\Snapshots\\{f3228a14-7a10-4e27-aa78-185cc3ba2b3c}.vdi"
+nic1="nat"
+Forwarding(0)="ssh,tcp,127.0.0.1,2222,,22"
+audio="none"
+audio_out="off"
+audio_in="off"
+usb="off"
+
+$ VBoxManage showmediuminfo osarch-ubuntu.vdi
+Location:       D:\VMs\osarch-ubuntu\osarch-ubuntu.vdi
+Format variant: dynamic default
+Capacity:       25600 MBytes
+Size on disk:   4795 MBytes
