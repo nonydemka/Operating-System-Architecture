@@ -2,7 +2,6 @@
 
 Pair: <Surname> / <Partner>  Driver first half: <Surname>
 Machine: host laptop, guests `osarch-win11` (Task Manager, Process Explorer) + `osarch-ubuntu` (htop, stress-ng)
-Date: 13.12.2026
 
 ## Part 1 -- One process, three tools
 
@@ -112,7 +111,6 @@ Get-WinEvent -FilterHashtable @{LogName="System"; ProviderName="Microsoft-Window
 ```
 
 ```
-TimeCreated : 12/12/2026 11:43:11 PM
 Id          : 2004
 Message     : Windows successfully diagnosed a low virtual memory condition. The following
               programs consumed the most virtual memory: pwsh.exe (5916) consumed 10301886464

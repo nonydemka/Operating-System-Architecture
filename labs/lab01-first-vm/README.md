@@ -2,7 +2,6 @@
 
 Pair: <Surname> / <Partner>  Driver first half: <Surname>
 Machine: host laptop (HP OMEN 16), guest `osarch-ubuntu` (Ubuntu Server 24.04 LTS)
-Date: 12.12.2026
 
 ## What I did
 
@@ -91,7 +90,7 @@ Date: 12.12.2026
 | Resource | Given to guest | Host total (Lab 0) | Why |
 |---|---|---|---|
 | vCPU | 2 | 8 cores / 16 threads | a console server idles at ~0%; 2 leave 14 threads for Windows and the second guest in Lab 2 |
-| Memory | 2 GiB | 15.3 GiB usable | measured on the host 12.12.2026 with `Get-CimInstance Win32_OperatingSystem` (`FreePhysicalMemory`): only **3.4 GiB free**, later **2.8 GiB**, with my usual apps open -- Windows and apps hold ~12 GiB. 2 GiB is the Ubuntu Server minimum with margin, and it fits in what is actually free; inside the guest only 324 MiB of it is used at idle (`free -h` in `guest-release.txt`). The Windows guest in Lab 2 needs 4 GiB, so I must close apps before running both |
+| Memory | 2 GiB | 15.3 GiB usable | measured on the host with `Get-CimInstance Win32_OperatingSystem` (`FreePhysicalMemory`): only **3.4 GiB free**, later **2.8 GiB**, with my usual apps open -- Windows and apps hold ~12 GiB. 2 GiB is the Ubuntu Server minimum with margin, and it fits in what is actually free; inside the guest only 324 MiB of it is used at idle (`free -h` in `guest-release.txt`). The Windows guest in Lab 2 needs 4 GiB, so I must close apps before running both |
 | Disk | 25 GiB, dynamically allocated | D: 359.8 GiB free | server install uses ~5 GiB; 25 GiB leaves room for Lab 4 packages and logs; on D: so it does not compete with C: |
 | Network | NAT + port forward 2222 -> 22 | -- | internet for `apt`, SSH from the host for text evidence; changed in Lab 2 |
 | Firmware | EFI | host is UEFI (Lab 0) | same boot model as the host |

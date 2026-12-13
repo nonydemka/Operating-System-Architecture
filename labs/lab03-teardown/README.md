@@ -1,6 +1,6 @@
 # Lab 3 -- Teardown, and the same machine from the command line
 
-Pair: <Surname> + <Partner> · Date: 12.12.2026
+Pair: <Surname> + <Partner>
 Machine: the Canvas parts list (part 1) + host laptop (Windows 11) and the VM `osarch-ubuntu` (part 2)
 
 Every fact in part 1 comes from the maker's own page or the maker's datasheet PDF,
@@ -152,7 +152,7 @@ not for sustained turbo or overclocking.
 | M.2 | 2: M.2_1 PCIe 5.0 x4 (Ryzen 7000), M.2_2 PCIe 4.0 x4 | 2 x M.2 Gen4 x4 |
 | SATA | 4 x 6 Gb/s | 4 x 6 Gb/s |
 | CPUs accepted | Ryzen 7000 / 8000 / 9000 (CPU support list on asus.com) | Core 12th / 13th / 14th Gen |
-| BIOS update needed? | ASUS lists Ryzen 7000 as supported; a Ryzen 5 7600 (Jan 2023) on an early-BIOS board may need an update -- the latest is 4004 (21.09.2026) | the MSI datasheet lists 12th / 13th / 14th Gen; no BIOS note for 13th Gen on it |
+| BIOS update needed? | ASUS lists Ryzen 7000 as supported; a Ryzen 5 7600 on an early-BIOS board may need an update -- the latest is 4004 | the MSI datasheet lists 12th / 13th / 14th Gen; no BIOS note for 13th Gen on it |
 
 ## Two builds
 
@@ -229,7 +229,7 @@ name passes through.
 | Machine | HP OMEN by HP Laptop 16-c0xxx, board HP 8902 | `innotek GmbH` / `VirtualBox` | the guest sees the board VirtualBox emulates |
 | L3 cache | 16 MiB | "32 MiB (2 instances)" | each vCPU reports the full L3 as its own and `lscpu` adds them up -- wrong inside the VM |
 | Virtualization | `VirtualizationFirmwareEnabled True` | no `svm` flag, only `hypervisor` | no nested virtualization offered |
-| Firmware | UEFI, AMI F.26 | UEFI, `innotek GmbH`, "VirtualBox", 12/01/2006 | the VM's own EFI with a fixed old date |
+| Firmware | UEFI, AMI F.26 | UEFI, `innotek GmbH`, "VirtualBox", a fixed old release date | the VM's own EFI, not the laptop's |
 | Graphics / NIC | AMD Radeon (iGPU) + Radeon RX 6600M | VMware SVGA II, Intel 82540EM | emulated devices chosen for driver support |
 
 ## What did not work the first time
